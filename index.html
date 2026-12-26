@@ -1,0 +1,61 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sri Lanka kharcha</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="theme-color" content="#0f5c5a">
+<style>
+:root{color-scheme:light dark;--bg:#eef5f3;--card:#fff;--ink:#14302f;--mut:#5b7270;--sea:#0f5c5a;--sun:#f2b134;--line:#cfe0dc}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1f1f;--card:#163030;--ink:#e8f3f1;--mut:#99b3b0;--line:#2a4a49}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif;padding:env(safe-area-inset-top) 0 90px}
+header{background:var(--sea);color:#fff;padding:18px 16px;border-bottom:5px solid var(--sun)}header b{font-size:28px;display:block}
+main{padding:12px;max-width:560px;margin:auto}.c{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+label{display:block;margin:10px 0 4px;color:var(--mut);font-size:14px}input,select,button{font:inherit;padding:11px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+button{background:var(--sea);color:#fff;margin-top:10px}button.q{background:none;color:var(--ink)}
+.r{display:flex;justify-content:space-between;align-items:center;gap:8px}.r input[type=checkbox]{width:22px;height:22px}.r input[type=number]{width:45%}small{color:var(--mut)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;color:var(--mut);border:0;margin:0;border-radius:0}nav button.on{color:var(--ink);box-shadow:inset 0 3px var(--sun);font-weight:700}
+</style></head><body><header>Sri Lanka, 1–6 Jan<b id="tot">₹0</b><span id="alt"></span><br><span id="st"></span></header><main id="m"></main><nav id="n"></nav>
+<script>
+const P=['Neel','Shubham','Manav G','Manav P','Kunil'],K='lanka-v1';
+let D={usd:0,lkr:0,x:[]};try{D=JSON.parse(localStorage.getItem(K))||D}catch(e){}
+let tab='add',edit=null;
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(e){alert('Could not save. Turn off private browsing.')}sync()};
+const inr=p=>'₹'+(p/100).toLocaleString('en-IN',{maximumFractionDigits:2});
+const alt=p=>D.usd&&D.lkr?'$'+(p/100/D.usd).toFixed(2)+', LKR '+Math.round(p/100/D.usd*D.lkr).toLocaleString('en-IN'):'';
+const rate=c=>c=='INR'?1:c=='USD'?D.usd:D.usd/D.lkr;
+function shares(e){const tp=Math.round(e.inr*100),w=e.who,sum=w.reduce((a,p)=>a+(e.custom?e.custom[p]:1),0),o={};let left=tp;
+w.forEach(p=>{o[p]=Math.floor(tp*(e.custom?e.custom[p]:1)/sum);left-=o[p]});for(let i=0;left>0;i++,left--)o[w[i%w.length]]++;return o}
+function calc(){const b={};P.forEach(p=>b[p]={paid:0,share:0});D.x.forEach(e=>{b[e.by].paid+=Math.round(e.inr*100);const s=shares(e);for(const p in s)b[p].share+=s[p]});return b}
+function moves(){const b=calc(),n=P.map(p=>[p,b[p].paid-b[p].share]),o=[];for(;;){n.sort((a,c)=>a[1]-c[1]);const d=n[0],c=n[n.length-1],v=Math.min(-d[1],c[1]);if(v<=0)return o;o.push([d[0],c[0],v]);d[1]+=v;c[1]-=v}}
+const opts=(a,s)=>a.map(v=>`<option${v==s?' selected':''}>${v}</option>`).join('');
+function draw(){const all=D.x.reduce((a,e)=>a+Math.round(e.inr*100),0);$('tot').textContent=inr(all);$('alt').textContent=alt(all);
+$('n').innerHTML=['add','list','balances','settings'].map(t=>`<button class="${t==tab?'on':''}" onclick="edit=null;tab='${t}';draw()">${t[0].toUpperCase()+t.slice(1)}</button>`).join('');
+const m=$('m');
+if(tab=='add'){const e=edit!=null?D.x[edit]:{d:'',amt:'',cur:'LKR',by:'Neel',who:P};
+m.innerHTML=`<div class="c"><label>What was it?</label><input id="d" value="${esc(e.d)}"><label>Amount</label><input id="a" type="number" inputmode="decimal" value="${e.amt}"><label>Currency</label><select id="cur">${opts(['LKR','USD','INR'],e.cur)}</select>
+<label>Exact ₹ charged (card payments, optional)</label><input id="card" type="number" inputmode="decimal" value="${e.card||''}"><label>Paid by</label><select id="by">${opts(P,e.by)}</select>
+<label>Split between (tick one person for a personal expense)</label>${P.map((p,i)=>`<div class="r"><span><input type="checkbox" id="w${i}" ${e.who.includes(p)?'checked':''}> ${p}</span><input type="number" inputmode="decimal" id="s${i}" placeholder="equal" value="${e.custom&&e.custom[p]!=null?e.custom[p]:''}"></div>`).join('')}
+<small>Leave the boxes blank to split equally. For an uneven split, fill every ticked person's amount in the bill's currency.</small><button onclick="add()">${edit!=null?'Save changes':'Add expense'}</button></div>`}
+if(tab=='list')m.innerHTML=D.x.map((e,i)=>`<div class="c"><div class="r"><b>${esc(e.d)}</b><b>${e.cur} ${e.amt}</b></div><small>${inr(e.inr*100)}. ${e.by} paid for ${e.who.join(', ')}</small><div class="r"><button class="q" onclick="edit=${i};tab='add';draw()">Edit</button><button class="q" onclick="del(${i})">Delete</button></div></div>`).reverse().join('')||'<p>No expenses yet. Tap Add to enter the first one.</p>';
+if(tab=='balances'){const b=calc();m.innerHTML='<h3>Who pays whom</h3>'+(moves().map(([f,t,v])=>`<div class="c"><b>${f} pays ${t} ${inr(v)}</b><br><small>${alt(v)}</small></div>`).join('')||'<p>Nothing to settle.</p>')+P.map(p=>`<div class="c"><div class="r"><b>${p}</b><b>${inr(b[p].paid-b[p].share)}</b></div><small>Paid ${inr(b[p].paid)}, own share ${inr(b[p].share)}</small></div>`).join('')+'<button onclick="summary()">Share summary</button>'}
+if(tab=='settings')m.innerHTML=`<div class="c"><label>1 USD = how many ₹</label><input id="u" type="number" value="${D.usd||''}"><label>1 USD = how many LKR</label><input id="l" type="number" value="${D.lkr||''}"><button onclick="rates()">Save rates</button><small>New rates apply to new expenses only.</small></div><div class="c"><label>Live link (Apps Script web app URL)</label><input id="url" value="${esc(D.url||'')}"><label>Secret key (same as in the script)</label><input id="key" value="${esc(D.key||'')}"><button onclick="D.url=$('url').value.trim();D.key=$('key').value.trim();save()">Save and sync</button></div><div class="c"><button onclick="share('lanka-backup.json',JSON.stringify(D))">Back up data</button><label>Restore a backup</label><input type="file" accept=".json" onchange="restore(this)"></div>`}
+async function sync(){if(!D.url)return;const s=$('st');
+const text=['Sri Lanka trip','Total '+inr(D.x.reduce((a,e)=>a+Math.round(e.inr*100),0)),'Updated '+new Date().toLocaleString('en-IN'),'','WHO PAYS WHOM',...moves().map(([f,t,v])=>f+' pays '+t+' '+inr(v)),'','EXPENSES',...D.x.map(e=>e.d+': '+e.cur+' '+e.amt+' ('+inr(e.inr*100)+')\n  '+e.by+' paid for '+e.who.join(', '))].join('\n');
+try{const r=await fetch(D.url,{method:'POST',body:JSON.stringify({key:D.key,text})});if(await r.text()!='ok')throw 0;s.textContent='Live link updated'}catch(e){s.textContent='Live link not updated yet'}}
+addEventListener('online',sync);
+function add(){const amt=+$('a').value,cur=$('cur').value,card=+$('card').value,old=edit!=null?D.x[edit]:null;
+const ids=P.map((p,i)=>i).filter(i=>$('w'+i).checked),who=ids.map(i=>P[i]);
+if(!$('d').value.trim()||!(amt>0)||!who.length)return alert('Enter a name, an amount and at least one person.');
+if(!card&&cur!='INR'&&!(D.usd&&D.lkr))return alert('Set exchange rates in Settings first.');
+let custom=null;if(ids.some(i=>$('s'+i).value!=='')){custom={};ids.forEach(i=>custom[P[i]]=+$('s'+i).value);const s=Object.values(custom);if(s.some(v=>v<0)||Math.abs(s.reduce((a,b)=>a+b,0)-amt)>.01)return alert('Custom amounts must add up to '+amt)}
+const r=old&&old.cur==cur&&old.r?old.r:rate(cur);
+const e={d:$('d').value.trim(),amt,cur,by:$('by').value,who,custom,card:card||null,r,inr:card||amt*r};
+if(old)D.x[edit]=e;else D.x.push(e);edit=null;save();tab='list';draw()}
+function del(i){if(confirm('Delete this expense?')){D.x.splice(i,1);save();draw()}}
+function rates(){D.usd=+$('u').value;D.lkr=+$('l').value;save();tab='add';draw()}
+async function share(name,text){const f=new File([text],name,{type:'text/plain'});try{if(navigator.canShare&&navigator.canShare({files:[f]}))return await navigator.share({files:[f]})}catch(e){if(e.name=='AbortError')return}
+const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;a.click()}
+function summary(){share('settlement.txt','Sri Lanka trip total '+$('tot').textContent+'\n'+moves().map(([f,t,v])=>f+' pays '+t+' '+inr(v)).join('\n'))}
+function restore(i){i.files[0].text().then(t=>{const n=JSON.parse(t);if(!Array.isArray(n.x))throw 0;if(confirm('Replace current data with this backup?')){D=n;save();draw()}}).catch(()=>alert('That is not a backup file.'))}
+if(!D.usd)tab='settings';draw();sync();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
